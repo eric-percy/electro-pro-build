@@ -1,0 +1,39 @@
+name: Compiler Electro Pro (AU + VST3)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Versions des outils
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Récupérer le code d'Electro Pro
+        run: git clone --depth 1 https://github.com/tvdasala/electro-pro.git electro-pro
+
+      - name: Compiler les plugins
+        working-directory: electro-pro
+        run: bash scripts/build_plugins.sh
+
+      - name: Vérifier les bundles
+        working-directory: electro-pro
+        run: |
+          ls -la "Mac/Electro Piano.component/Contents/MacOS"
+          ls -la "Mac/Electro Piano.vst3/Contents/MacOS"
+          file "Mac/Electro Piano.component/Contents/MacOS/Electro Piano"
+          file "Mac/Electro Piano.vst3/Contents/MacOS/Electro Piano"
+
+      - name: Publier le résultat téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Electro-Pro-plugins-macOS26-arm64
+          path: |
+            electro-pro/Mac/Electro Piano.component
+            electro-pro/Mac/Electro Piano.vst3
+          if-no-files-found: error
